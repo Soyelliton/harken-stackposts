@@ -2,6 +2,11 @@
 // The server already renders the full feed; this swaps it for a filtered view
 // by calling the JSON API. No framework, no CDN.
 (function () {
+  // CSP-safe progressive enhancement for project/keyword switcher forms.
+  document.querySelectorAll("select[data-auto-submit]").forEach((select) => {
+    select.addEventListener("change", () => select.form?.requestSubmit());
+  });
+
   const scanForm = document.getElementById("scan-form");
   if (scanForm) {
     const scanStatus = document.getElementById("scan-status");
