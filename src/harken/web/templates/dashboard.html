@@ -102,6 +102,9 @@
   <link rel="preload" href="/static/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.3.5/css/dataTables.dataTables.min.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/2.3.5/js/dataTables.min.js"></script>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -294,29 +297,9 @@
       </div>
       <span class="feed-status mono" id="feed-status" aria-live="polite">Showing {{ mentions | length }} mention{{ '' if mentions | length == 1 else 's' }}.</span>
     </div>
-    <ul class="feed" id="feed">
-      {% if not mentions %}
-      <li class="feed-empty">No mentions yet for {{ 'this project' if project and not query else '“' ~ query ~ '”' }}. Run a scan above to pull some.</li>
-      {% endif %}
-      {% for m in mentions %}
-      <li class="mention {{ m.sentiment }}">
-        <span class="rail" aria-hidden="true"></span>
-        <div class="m-top">
-          <span class="m-src"><i class="srcbadge" style="--c: {{ m.source_color }}">{{ m.source_glyph }}</i>{{ m.source_label }}</span>
-          {% if m.author %}<span class="m-author">{{ m.author }}</span>{% endif %}
-          <span class="m-time mono">{{ m.reltime }}</span>
-          {% if m.score is not none %}<span class="m-score mono">▲ {{ m.score }}</span>{% endif %}
-          <span class="m-spacer"></span>
-          <span class="tag {{ m.sentiment }}">{{ m.sentiment }}</span>
-          {% if project and not query %}<span class="tag theme">{{ m.query }}</span>{% endif %}
-          {% if m.theme %}<span class="tag theme">{{ m.theme }}</span>{% endif %}
-        </div>
-        {% if m.title %}<div class="m-title">{{ m.title }}</div>{% endif %}
-        {% if m.text %}<div class="m-text">{{ m.text[:300] }}</div>{% endif %}
-        {% if m.url %}<a class="m-link" href="{{ m.url }}" target="_blank" rel="noopener noreferrer">view source ↗</a>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
+    <table class="display harken-mentions-table" id="feed" style="width:100%">
+      <thead><tr><th>Mentions</th></tr></thead><tbody></tbody>
+    </table>
   </section>
 </main>
 {% endif %}

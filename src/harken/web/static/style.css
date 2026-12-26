@@ -403,3 +403,28 @@ footer b { color: var(--dim); font-weight: 600; }
   .theme-row { grid-template-columns: minmax(90px, .5fr) 1fr auto; gap: 10px; }
   .m-spacer { display: none; }
 }
+
+/* DataTables server-side mention cards */
+.harken-mentions-table, .harken-mentions-table thead, .harken-mentions-table tbody,
+.harken-mentions-table tr, .harken-mentions-table th, .harken-mentions-table td {
+  border: 0 !important; background: transparent !important;
+}
+.harken-mentions-table thead { display: none; }
+.harken-mentions-table td { padding: 0 0 11px !important; white-space: normal !important; }
+.harken-mentions-table .mention { margin: 0; }
+.harken-mentions-table .mention:hover { transform: none; }
+div.dt-container { color: var(--ink); font: 13px/1.5 var(--ui); }
+div.dt-container .dt-layout-row { gap: 12px; }
+div.dt-container .dt-length select, div.dt-container .dt-search input {
+ color: var(--ink); background: var(--bg-3); border: 1px solid var(--line-2);
+ border-radius: 8px; padding: 6px 9px; margin-left: 6px;
+}
+div.dt-container .dt-paging .dt-paging-button {
+ color: var(--ink) !important; border: 1px solid var(--line) !important;
+ border-radius: 7px; background: var(--bg-3) !important; margin: 2px;
+}
+div.dt-container .dt-paging .dt-paging-button.current,
+div.dt-container .dt-paging .dt-paging-button.current:hover {
+ color: #07110c !important; background: var(--accent) !important; border-color: var(--accent) !important;
+}
+div.dt-container .dt-paging .dt-paging-button.disabled { opacity: .4; }

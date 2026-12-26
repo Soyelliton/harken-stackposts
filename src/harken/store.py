@@ -1269,9 +1269,13 @@ class Store:
         source: str | None = None,
         sentiment: Sentiment | None = None,
         limit: int | None = 500,
+        offset: int = 0,
+        search: str | None = None,
     ) -> list[Mention]:
         if limit is not None and limit < 1:
             raise ValueError("limit must be at least 1")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
         if query and project_id is not None:
             raise ValueError("query and project_id are mutually exclusive")
         sql = "SELECT * FROM mentions WHERE 1=1"
@@ -1288,13 +1292,42 @@ class Store:
         if sentiment:
             sql += " AND sentiment = ?"
             args.append(sentiment.value)
+        if search:
+            sql += " AND (COALESCE(author, '') LIKE ? OR COALESCE(title, '') LIKE ? OR COALESCE(text, '') LIKE ? OR query LIKE ?)"
+            term = f"%{search.strip()}%"
+            args.extend([term, term, term, term])
         sql += " ORDER BY created_at DESC"
         if limit is not None:
             sql += " LIMIT ?"
             args.append(limit)
+            if offset:
+                sql += " OFFSET ?"
+                args.append(offset)
         with closing(self._conn.cursor()) as cur:
             cur.execute(sql, args)
             return [_row_to_mention(r) for r in cur.fetchall()]
+
+    def count_mentions(self, query: str | None = None, project_id: int | None = None,
+                       source: str | None = None, sentiment: Sentiment | None = None,
+                       search: str | None = None) -> int:
+        if query and project_id is not None:
+            raise ValueError("query and project_id are mutually exclusive")
+        sql = "SELECT COUNT(*) AS n FROM mentions WHERE 1=1"
+        args: list = []
+        if query:
+            sql += " AND query = ?"; args.append(query)
+        if project_id is not None:
+            sql += " AND query IN (SELECT query FROM project_queries WHERE project_id = ?)"; args.append(project_id)
+        if source:
+            sql += " AND source = ?"; args.append(source)
+        if sentiment:
+            sql += " AND sentiment = ?"; args.append(sentiment.value)
+        if search:
+            sql += " AND (COALESCE(author, '') LIKE ? OR COALESCE(title, '') LIKE ? OR COALESCE(text, '') LIKE ? OR query LIKE ?)"
+            term = f"%{search.strip()}%"; args.extend([term, term, term, term])
+        with closing(self._conn.cursor()) as cur:
+            cur.execute(sql, args)
+            return int(cur.fetchone()["n"])
 
     def queries(self, project_id: int | None = None) -> list[str]:
         with closing(self._conn.cursor()) as cur:

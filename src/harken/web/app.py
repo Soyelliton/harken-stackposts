@@ -541,9 +541,8 @@ def create_app(
                 if has_scope
                 else {"total": 0, "by_sentiment": {}, "by_source": {}, "by_day": {}}
             )
-            mentions = (
-                db.mentions(query=query, project_id=project_scope, limit=200) if has_scope else []
-            )
+            # DataTables loads mention rows via paginated API requests.
+            mentions = []
             timeseries = db.timeseries(query=query, project_id=project_scope) if has_scope else []
             chart = _chart_series(timeseries)
             themes = db.themes(query=query, project_id=project_scope) if has_scope else []
@@ -606,7 +605,10 @@ def create_app(
         p: int | None = Query(default=None, ge=1, le=_MAX_ID),
         source: str | None = None,
         sentiment: Sentiment | None = None,
-        limit: int = Query(200, ge=1, le=1000),
+        draw: int = Query(default=1, ge=0),
+        start: int = Query(default=0, ge=0),
+        length: int = Query(default=25, ge=1, le=100),
+        search: str | None = Query(default=None, max_length=200),
     ):
         db = store()
         try:
@@ -614,14 +616,13 @@ def create_app(
                 raise HTTPException(status_code=422, detail="Choose a query or a project, not both")
             if p is not None and db.project(p) is None:
                 raise HTTPException(status_code=404, detail="Project not found")
-            rows = db.mentions(
-                query=q,
-                project_id=p,
-                source=source,
-                sentiment=sentiment,
-                limit=limit,
-            )
-            return JSONResponse([_view(m) for m in rows])
+            records_total = db.count_mentions(query=q, project_id=p)
+            records_filtered = db.count_mentions(query=q, project_id=p, source=source,
+                                                 sentiment=sentiment, search=search)
+            rows = db.mentions(query=q, project_id=p, source=source, sentiment=sentiment,
+                               limit=length, offset=start, search=search)
+            return JSONResponse({"draw": draw, "recordsTotal": records_total,
+                                "recordsFiltered": records_filtered, "data": [_view(m) for m in rows]})
         finally:
             db.close()
 

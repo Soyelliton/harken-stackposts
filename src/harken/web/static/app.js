@@ -157,104 +157,62 @@
 
   const filters = document.getElementById("filters");
   const feed = document.getElementById("feed");
-  if (!filters || !feed) return;
-
-  const query = filters.dataset.query;
-  const projectId = filters.dataset.projectId;
+  if (!filters || !feed || !window.jQuery || !window.jQuery.fn.DataTable) return;
+  const query = filters.dataset.query, projectId = filters.dataset.projectId;
   const state = { sentiment: "", source: "" };
   const status = document.getElementById("feed-status");
-  let requestId = 0;
-
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
-    );
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-
   function card(m) {
     const sentiment = m.sentiment || "neutral";
-    const parts = [];
-    parts.push(`<li class="mention ${sentiment}"><span class="rail" aria-hidden="true"></span>`);
-    parts.push(`<div class="m-top">`);
-    parts.push(
-      `<span class="m-src"><i class="srcbadge" style="--c: ${esc(m.source_color)}">${esc(m.source_glyph)}</i>${esc(m.source_label)}</span>`
-    );
+    const parts = [`<article class="mention ${esc(sentiment)}"><span class="rail" aria-hidden="true"></span><div class="m-top">`,
+      `<span class="m-src"><i class="srcbadge" style="--c: ${esc(m.source_color)}">${esc(m.source_glyph)}</i>${esc(m.source_label)}</span>`];
     if (m.author) parts.push(`<span class="m-author">${esc(m.author)}</span>`);
     parts.push(`<span class="m-time mono">${esc(m.reltime)}</span>`);
     if (m.score != null) parts.push(`<span class="m-score mono">▲ ${esc(m.score)}</span>`);
-    parts.push(`<span class="m-spacer"></span>`);
-    parts.push(`<span class="tag ${sentiment}">${esc(sentiment)}</span>`);
+    parts.push(`<span class="m-spacer"></span><span class="tag ${esc(sentiment)}">${esc(sentiment)}</span>`);
     if (projectId && !query && m.query) parts.push(`<span class="tag theme">${esc(m.query)}</span>`);
     if (m.theme) parts.push(`<span class="tag theme">${esc(m.theme)}</span>`);
     parts.push(`</div>`);
     if (m.title) parts.push(`<div class="m-title">${esc(m.title)}</div>`);
     if (m.text) parts.push(`<div class="m-text">${esc(m.text.slice(0, 300))}</div>`);
-    if (m.url)
-      parts.push(`<a class="m-link" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">view source ↗</a>`);
-    parts.push(`</li>`);
-    return parts.join("");
+    if (m.url) parts.push(`<a class="m-link" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">view source ↗</a>`);
+    parts.push(`</article>`); return parts.join("");
   }
-
-  async function refresh() {
-    const thisRequest = ++requestId;
-    const params = new URLSearchParams({ limit: "200" });
-    if (query) params.set("q", query);
-    else if (projectId) params.set("p", projectId);
-    if (state.sentiment) params.set("sentiment", state.sentiment);
-    if (state.source) params.set("source", state.source);
-    feed.style.opacity = "0.45";
-    feed.setAttribute("aria-busy", "true");
-    status?.classList.remove("error");
-    try {
-      const res = await fetch("/api/mentions?" + params.toString());
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = await res.json();
-      if (thisRequest !== requestId) return;
-      feed.innerHTML = rows.length
-        ? rows.map(card).join("")
-        : `<li class="feed-empty">No mentions match this filter.</li>`;
-      if (status) status.textContent = `Showing ${rows.length} mention${rows.length === 1 ? "" : "s"}.`;
-    } catch (e) {
-      if (thisRequest !== requestId) return;
-      feed.innerHTML = `<li class="feed-empty error">Could not load mentions.</li>`;
-      if (status) {
-        status.classList.add("error");
-        status.textContent = "Could not load mentions.";
+  const table = window.jQuery(feed).DataTable({
+    processing: true, serverSide: true, pageLength: 25,
+    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+    searching: true, ordering: false, info: true, autoWidth: false,
+    ajax: {
+      url: "/api/mentions",
+      data: function (params) {
+        if (query) params.q = query; else if (projectId) params.p = projectId;
+        if (state.sentiment) params.sentiment = state.sentiment;
+        if (state.source) params.source = state.source;
+        params.search = params.search && params.search.value ? params.search.value : "";
+      },
+      dataSrc: function (json) {
+        if (status) { status.textContent = `Showing ${json.recordsFiltered} of ${json.recordsTotal} mentions.`; status.classList.remove("error"); }
+        return json.data || [];
+      },
+      error: function () {
+        if (status) { status.textContent = "Could not load mentions. Check server logs."; status.classList.add("error"); }
       }
-    } finally {
-      if (thisRequest === requestId) {
-        feed.style.opacity = "1";
-        feed.removeAttribute("aria-busy");
-      }
-    }
-  }
-
-  filters.addEventListener("click", (e) => {
-    const btn = e.target.closest(".chip");
-    if (!btn) return;
-    const dim = btn.dataset.filter; // "sentiment" | "source"
-    const val = btn.dataset.value;
-
-    if (dim === "sentiment") {
-      state.sentiment = val;
-      filters.querySelectorAll('[data-filter="sentiment"]').forEach((c) =>
-        {
-          const active = c.dataset.value === val;
-          c.classList.toggle("active", active);
-          c.setAttribute("aria-pressed", String(active));
-        }
-      );
-    } else if (dim === "source") {
-      // toggle source on/off
-      state.source = state.source === val ? "" : val;
-      filters.querySelectorAll('[data-filter="source"]').forEach((c) =>
-        {
-          const active = c.dataset.value === state.source;
-          c.classList.toggle("active", active);
-          c.setAttribute("aria-pressed", String(active));
-        }
-      );
-    }
-    refresh();
+    },
+    columns: [{ data: null, title: "Mentions", orderable: false,
+      render: function (data, type, row) { return type === "display" ? card(row) : ""; } }],
+    language: { processing: "Loading mentions…", emptyTable: "No mentions found for this keyword or project.",
+      zeroRecords: "No matching mentions found." }
+  });
+  filters.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-filter]"); if (!button) return;
+    const filter = button.dataset.filter; state[filter] = button.dataset.value;
+    filters.querySelectorAll(`button[data-filter="${filter}"]`).forEach((item) => {
+      const active = item === button; item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    table.ajax.reload(null, true);
   });
 })();
