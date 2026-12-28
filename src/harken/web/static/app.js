@@ -172,13 +172,13 @@
   );
 
   console.log(
-    "Mentions table:",
-    document.querySelector("#mentions-table")
+    "Feed element:",
+    document.querySelector("#feed")
   );
 
   console.log(
     "DataTables initialized:",
-    window.jQuery?.fn?.DataTable?.isDataTable("#mentions-table")
+    window.jQuery?.fn?.DataTable?.isDataTable("#feed")
   );
 
   if (!filters || !feed || !window.jQuery || !window.jQuery.fn.DataTable) return;
