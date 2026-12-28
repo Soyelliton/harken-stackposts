@@ -162,6 +162,25 @@
 
   const filters = document.getElementById("filters");
   const feed = document.getElementById("feed");
+
+  // DEBUG: DataTables initialization diagnostics
+  console.log("jQuery:", typeof window.jQuery);
+
+  console.log(
+    "DataTables:",
+    typeof window.jQuery?.fn?.DataTable
+  );
+
+  console.log(
+    "Mentions table:",
+    document.querySelector("#mentions-table")
+  );
+
+  console.log(
+    "DataTables initialized:",
+    window.jQuery?.fn?.DataTable?.isDataTable("#mentions-table")
+  );
+
   if (!filters || !feed || !window.jQuery || !window.jQuery.fn.DataTable) return;
   const query = filters.dataset.query, projectId = filters.dataset.projectId;
   const state = { sentiment: "", source: "" };
@@ -173,7 +192,7 @@
   function card(m) {
     const sentiment = m.sentiment || "neutral";
     const parts = [`<article class="mention ${esc(sentiment)}"><span class="rail" aria-hidden="true"></span><div class="m-top">`,
-      `<span class="m-src"><i class="srcbadge" style="--c: ${esc(m.source_color)}">${esc(m.source_glyph)}</i>${esc(m.source_label)}</span>`];
+    `<span class="m-src"><i class="srcbadge" style="--c: ${esc(m.source_color)}">${esc(m.source_glyph)}</i>${esc(m.source_label)}</span>`];
     if (m.author) parts.push(`<span class="m-author">${esc(m.author)}</span>`);
     parts.push(`<span class="m-time mono">${esc(m.reltime)}</span>`);
     if (m.score != null) parts.push(`<span class="m-score mono">▲ ${esc(m.score)}</span>`);
@@ -206,10 +225,14 @@
         if (status) { status.textContent = "Could not load mentions. Check server logs."; status.classList.add("error"); }
       }
     },
-    columns: [{ data: null, title: "Mentions", orderable: false,
-      render: function (data, type, row) { return type === "display" ? card(row) : ""; } }],
-    language: { processing: "Loading mentions…", emptyTable: "No mentions found for this keyword or project.",
-      zeroRecords: "No matching mentions found." }
+    columns: [{
+      data: null, title: "Mentions", orderable: false,
+      render: function (data, type, row) { return type === "display" ? card(row) : ""; }
+    }],
+    language: {
+      processing: "Loading mentions…", emptyTable: "No mentions found for this keyword or project.",
+      zeroRecords: "No matching mentions found."
+    }
   });
   filters.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-filter]"); if (!button) return;
